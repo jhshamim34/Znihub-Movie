@@ -179,7 +179,7 @@ object MultiMovieNetworkClient {
     }
     /** Decode Dean-Edwards packer payloads used by several embed hosts. */
     private fun unpackPacked(source: String): String? {
-        val pattern = Regex("""eval\\(function\\(p,a,c,k,e,d\\)[\\s\\S]*?\\}\\(['"]([\\s\\S]*?)['"]\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*['"]([\\s\\S]*?)['"]\\.split\\(['"]\\|['"]\\)""")
+        val pattern = Regex("""eval\(function\(p,a,c,k,e,d\)[\s\S]*?\}\(['"]([\s\S]*?)['"]\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*['"]([\s\S]*?)['"]\.split\(['"]\|['"]\)""")
         val m = pattern.find(source) ?: return null
         return try {
             val payload = m.groupValues[1]
