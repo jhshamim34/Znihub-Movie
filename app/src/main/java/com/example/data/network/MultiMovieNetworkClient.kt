@@ -279,11 +279,11 @@ object MultiMovieNetworkClient {
         val initial = config?.optJSONArray("initialServers") ?: JSONArray()
         for (i in 0 until initial.length()) {
             val v = initial.optJSONObject(i) ?: continue
-            val url = v.optString("url")
+            val url = abs(v.optString("url"))
             if (url.isNotBlank() && seen.add(url)) serverList.add(Triple(v.optString("name").ifBlank { "Server" }, url, v.optString("quality")))
         }
         doc.select(".server-chip").forEach { c ->
-            val url = c.attr("data-url")
+            val url = abs(c.attr("data-url"))
             if (url.isNotBlank() && seen.add(url)) serverList.add(Triple(
                 c.selectFirst(".server-name")?.text()?.trim().orEmpty().ifBlank { "Server" },
                 url, c.selectFirst(".server-badge")?.text()?.trim().orEmpty()))
