@@ -11,7 +11,8 @@ import com.example.data.model.PlayInfo
 import com.example.data.model.RankingCategory
 import com.example.data.model.SubtitleItem
 import com.example.data.network.CastleNetworkClient
-import com.example.data.network.PikaShowNetworkClient\nimport com.example.data.network.MultiMovieNetworkClient
+import com.example.data.network.PikaShowNetworkClient
+import com.example.data.network.MultiMovieNetworkClient
 import com.example.data.network.TmdbOttService
 import com.example.data.preferences.PreferencesManager
 import com.squareup.moshi.Moshi
@@ -292,6 +293,7 @@ class MovieRepository(
 
         val res = when {
             isPikaShowSubject(subjectId) -> PikaShowNetworkClient.getDetail(subjectId)
+            isMultiMovieSubject(subjectId) -> MultiMovieNetworkClient.getDetail(subjectId)
             else -> CastleNetworkClient.getDetail(subjectId)
         }
         if (res != null) {
@@ -304,6 +306,7 @@ class MovieRepository(
     suspend fun getEpisodes(subjectId: String, season: Int): List<Episode> = withContext(Dispatchers.IO) {
         when {
             isPikaShowSubject(subjectId) -> PikaShowNetworkClient.getEpisodes(subjectId, season)
+            isMultiMovieSubject(subjectId) -> MultiMovieNetworkClient.getEpisodes(subjectId, season)
             else -> CastleNetworkClient.getEpisodes(subjectId, season)
         }
     }
@@ -317,6 +320,7 @@ class MovieRepository(
     ): PlayInfo = withContext(Dispatchers.IO) {
         val raw = when {
             isPikaShowSubject(subjectId) -> PikaShowNetworkClient.getPlayInfo(subjectId, season, episode, resourceId)
+            isMultiMovieSubject(subjectId) -> MultiMovieNetworkClient.getPlayInfo(subjectId, season, episode)
             else -> CastleNetworkClient.getPlayInfo(subjectId, episode, season, resourceId)
         }
         raw.copy(subTitleList = deduplicateSubtitles(raw.subTitleList))
