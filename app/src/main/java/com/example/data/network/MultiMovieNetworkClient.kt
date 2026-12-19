@@ -54,7 +54,7 @@ object MultiMovieNetworkClient {
         }
         val found = cards(fetch(url))
         if (found.isEmpty()) emptyList() else listOf(CategorySection(
-            title = when (categoryId) { 1 -> "Latest Movies"; 2 -> "Latest Series"; else -> "Featured" },
+            title = when (categoryId) { 2 -> "Latest Movies"; 1 -> "Latest Series"; else -> "Featured" },
             items = found
         ))
     } catch (_: Exception) { emptyList() }
