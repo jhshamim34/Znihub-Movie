@@ -202,13 +202,14 @@ object MultiMovieNetworkClient {
         val ref = URI(embed).let { it.scheme + "://" + it.host + "/" }
         val html = fetch(embed, BASE + "/")
         val unpacked = unpackPacked(html)
-        val urls = (extractUrls(html) + if (unpacked != null) extractUrls(unpacked) else emptyList())\n            .filter { it.contains(".m3u8", true) || it.contains(".mp4", true) }.distinct()
+        val urls = (extractUrls(html) + if (unpacked != null) extractUrls(unpacked) else emptyList())
+            .filter { it.contains(".m3u8", true) || it.contains(".mp4", true) }.distinct()
         return urls.map { StreamItem(hlsQuality(it, ref) ?: name, it, cookie = "Referer=" + ref) }
     }
 
     private fun gdMirror(embed: String, serverName: String): List<StreamItem> {
         val html = fetch(embed, BASE + "/")
-        fun js(name: String) = Regex("(?:var|let|const)\\\\s+" + name + "\\\\s*=\\\\s*['\\\"]?([^;'\\\"\\\\s]+)").find(html)?.groupValues?.get(1).orEmpty()
+        fun js(name: String) = Regex("""(?:var|let|const)\s+$name\s*=\s*['"]?([^;'"]+)""").find(html)?.groupValues?.get(1).orEmpty()
         val finalId = js("FinalID")
         val idType = js("idType")
         val key = js("myKey")
