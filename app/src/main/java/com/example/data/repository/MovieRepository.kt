@@ -11,7 +11,7 @@ import com.example.data.model.PlayInfo
 import com.example.data.model.RankingCategory
 import com.example.data.model.SubtitleItem
 import com.example.data.network.CastleNetworkClient
-import com.example.data.network.PikaShowNetworkClient
+import com.example.data.network.PikaShowNetworkClient\nimport com.example.data.network.MultiMovieNetworkClient
 import com.example.data.network.TmdbOttService
 import com.example.data.preferences.PreferencesManager
 import com.squareup.moshi.Moshi
@@ -129,7 +129,7 @@ class MovieRepository(
     }
 
     val providerCacheKey: String
-        get() = "castle"
+        get() = prefs?.activeProvider ?: "castle"
 
     fun clearFeedCache(clearDisk: Boolean = true) {
         memoryCategoryCache.clear()
@@ -242,7 +242,7 @@ class MovieRepository(
             val cacheKey = "${providerKey}_$categoryId"
             val cached = if (page == 1) getCachedCategorySections(categoryId) else (memorySectionsCache[cacheKey] ?: emptyList())
             try {
-                val sections = CastleNetworkClient.getCategorySections(categoryId, page)
+                val sections = if (prefs?.activeProvider == PreferencesManager.PROVIDER_MULTIMOVIE) MultiMovieNetworkClient.getCategorySections(categoryId, page) else CastleNetworkClient.getCategorySections(categoryId, page)
                 if (sections.isNotEmpty()) {
                     memorySectionsCache[cacheKey] = sections
                     if (page == 1) saveSectionsToDisk(cacheKey, sections)
@@ -285,7 +285,7 @@ class MovieRepository(
         }
     }
 
-    private fun isPikaShowSubject(subjectId: String): Boolean = subjectId.startsWith("pikashow_")
+    private fun isPikaShowSubject(subjectId: String): Boolean = subjectId.startsWith("pikashow_")\n    private fun isMultiMovieSubject(subjectId: String): Boolean = subjectId.startsWith("multimovie_")
 
     suspend fun getDetail(subjectId: String): MovieSubject? = withContext(Dispatchers.IO) {
         detailCache[subjectId]?.let { return@withContext it }
@@ -347,7 +347,7 @@ class MovieRepository(
         val cleanQuery = query.trim()
         if (cleanQuery.isBlank()) return@withContext emptyList()
         try {
-            CastleNetworkClient.search(cleanQuery, page)
+            if (prefs?.activeProvider == PreferencesManager.PROVIDER_MULTIMOVIE) MultiMovieNetworkClient.search(cleanQuery, page) else CastleNetworkClient.search(cleanQuery, page)
         } catch (_: Exception) {
             emptyList()
         }
