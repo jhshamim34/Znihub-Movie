@@ -286,7 +286,8 @@ class MovieRepository(
         }
     }
 
-    private fun isPikaShowSubject(subjectId: String): Boolean = subjectId.startsWith("pikashow_")\n    private fun isMultiMovieSubject(subjectId: String): Boolean = subjectId.startsWith("multimovie_")
+    private fun isPikaShowSubject(subjectId: String): Boolean = subjectId.startsWith("pikashow_")
+    private fun isMultiMovieSubject(subjectId: String): Boolean = subjectId.startsWith("multimovie_")
 
     suspend fun getDetail(subjectId: String): MovieSubject? = withContext(Dispatchers.IO) {
         detailCache[subjectId]?.let { return@withContext it }
