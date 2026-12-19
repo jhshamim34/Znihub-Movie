@@ -206,6 +206,60 @@ object MultiMovieNetworkClient {
         return urls.map { StreamItem(hlsQuality(it, ref) ?: name, it, cookie = "Referer=" + ref) }
     }
 
+    private fun gdMirror(embed: String, serverName: String): List<StreamItem> {
+        val html = fetch(embed, BASE + "/")
+        fun js(name: String) = Regex("(?:var|let|const)\\\\s+" + name + "\\\\s*=\\\\s*['\\\"]?([^;'\\\"\\\\s]+)").find(html)?.groupValues?.get(1).orEmpty()
+        val finalId = js("FinalID")
+        val idType = js("idType")
+        val key = js("myKey")
+        val playerBase = js("player_base").trimEnd('/')
+        val apiBase = js("api_url").trimEnd('/')
+        if (finalId.isBlank() || idType.isBlank() || key.isBlank() || playerBase.isBlank() || apiBase.isBlank()) return emptyList()
+        val series = embed.contains("/embed/tv/") || js("season").isNotBlank()
+        val apiUrl = if (series) "$apiBase/myseriesapi?$idType=$finalId&season=${js("season").ifBlank { "1" }}&epname=${js("epname").ifBlank { "1" }}&key=$key"
+            else "$apiBase/mymovieapi?$idType=$finalId&key=$key"
+        val apiBody = fetch(apiUrl, embed)
+        val apiJson = try { JSONObject(apiBody) } catch (_: Exception) { return emptyList() }
+        val slug = apiJson.optString("fileslug").ifBlank { apiJson.optString("filename") }
+        if (slug.isBlank()) return emptyList()
+        val playerHost = URI(playerBase).host ?: return emptyList()
+        val embedHost = URI(embed).host ?: return emptyList()
+        val form = okhttp3.FormBody.Builder().add("sid", slug).add("UserFavSite", "")
+            .add("currentDomain", JSONArray(listOf(embedHost, playerHost)).toString()).build()
+        val request = Request.Builder().url(playerBase + "/embedhelper2.php")
+            .header("User-Agent", UA).header("Referer", playerBase + "/evid/" + slug).post(form).build()
+        val helper = http.newCall(request).execute().use { if (it.isSuccessful) it.body?.string().orEmpty() else "" }
+        val helperJson = try { JSONObject(helper) } catch (_: Exception) { return emptyList() }
+        val sources = helperJson.optJSONArray("sources") ?: JSONArray()
+        val encoded = helperJson.optString("mresult")
+        val mirrorMap = try { JSONObject(String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT), Charsets.UTF_8)) } catch (_: Exception) { JSONObject() }
+        val output = mutableListOf<StreamItem>()
+        for (i in 0 until sources.length()) {
+            val source = sources.optJSONObject(i) ?: continue
+            val site = source.optString("site").ifBlank { source.optString("name") }
+            val siteKey = source.optString("key").ifBlank { source.optString("id") }
+            val fileCode = mirrorMap.optString(siteKey).ifBlank { mirrorMap.optString(site) }
+            if (fileCode.isBlank()) continue
+            val host = source.optString("url").trimEnd('/')
+            if (host.isBlank()) continue
+            val target = if (fileCode.startsWith("http")) fileCode else host + "/" + fileCode.trimStart('/')
+            try {
+                val page = fetch(target, playerBase + "/")
+                val unpacked = unpackPacked(page) ?: page
+                val linksMatch = Regex("""var\\s+links\\s*=\\s*(\\{[\\s\\S]*?\\});""").find(unpacked)
+                val links = linksMatch?.groupValues?.get(1)?.let { try { JSONObject(it) } catch (_: Exception) { JSONObject() } } ?: JSONObject()
+                val media = listOf("hls4", "hls3", "hls2").firstNotNullOfOrNull { links.optString(it).takeIf { value -> value.isNotBlank() } }
+                    ?: extractUrls(unpacked).firstOrNull()
+                if (!media.isNullOrBlank()) {
+                    val mediaUrl = URI(target).resolve(media).toString()
+                    output.add(StreamItem(hlsQuality(mediaUrl, URI(target).let { it.scheme + "://" + it.host + "/" }) ?: site.ifBlank { serverName },
+                        mediaUrl, cookie = "Referer=" + URI(target).let { it.scheme + "://" + it.host + "/" }))
+                }
+            } catch (_: Exception) {}
+        }
+        return output.distinctBy { it.url }
+    }
+
     suspend fun getPlayInfo(subjectId: String, season: Int, episode: Int): PlayInfo = try {
         val raw = subjectId.removePrefix("multimovie_").trim('/')
         val match = Regex("^(.+)/season/(\\d+)/episode/(\\d+)$").find(raw)
@@ -235,7 +289,7 @@ object MultiMovieNetworkClient {
         serverList.forEach { (name, url, quality) ->
             val lower = (name + " " + url).lowercase()
             val found = try {
-                if (lower.contains("hubcloud") || lower.contains("hdplay4u.tv")) hubCloud(url) else generic(url, name)
+                when { lower.contains("hubcloud") || lower.contains("hdplay4u.tv") -> hubCloud(url)\n                    lower.contains("iqsmartgames") || lower.contains("gd mirror") || lower.contains("gdmirror") -> gdMirror(url, name)\n                    else -> generic(url, name) }
             } catch (_: Exception) { emptyList() }
             found.forEach { result.add(if (quality.isNotBlank() && it.quality == name) it.copy(quality = quality) else it) }
         }
