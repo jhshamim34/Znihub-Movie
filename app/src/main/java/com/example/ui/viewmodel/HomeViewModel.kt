@@ -63,7 +63,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val categorySectionsCache = mutableMapOf<String, List<CategorySection>>()
 
     private val currentProviderKey: String
-        get() = "castle"
+        get() = prefs.activeProvider
 
     private val defaultCastleCategories = listOf(0 to "Home", 2 to "Movies", 1 to "Series", 5 to "Anime")
 
