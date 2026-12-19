@@ -113,7 +113,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
-  implementation(libs.okhttp)
+  implementation(libs.okhttp)\n  implementation("org.jsoup:jsoup:1.18.3")
   implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.10.0")
   // implementation(libs.play.services.location)
   implementation(libs.retrofit)
