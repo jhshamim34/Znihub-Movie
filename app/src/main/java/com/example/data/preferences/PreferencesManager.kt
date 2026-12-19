@@ -8,7 +8,7 @@ class PreferencesManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("znihub_prefs", Context.MODE_PRIVATE)
 
     companion object {
-        const val PROVIDER_CASTLE = "castle"
+        const val PROVIDER_CASTLE = "castle"\n        const val PROVIDER_MULTIMOVIE = "multimovie"
         const val KEY_ACTIVE_PROVIDER = "active_provider"
         const val KEY_SP_CODE = "sp_code"
         const val KEY_LOCAL_ISO = "custom_local_iso"
