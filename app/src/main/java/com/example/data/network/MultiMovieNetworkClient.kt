@@ -48,8 +48,8 @@ object MultiMovieNetworkClient {
     suspend fun getCategorySections(categoryId: Int, page: Int = 1): List<CategorySection> = try {
         val p = page.coerceAtLeast(1)
         val url = when (categoryId) {
-            1 -> BASE + "/catalog?type=movie&sort=latest&page=" + p
-            2 -> BASE + "/catalog?type=tv&sort=latest&page=" + p
+            2 -> BASE + "/catalog?type=movie&sort=latest&page=" + p
+            1 -> BASE + "/catalog?type=tv&sort=latest&page=" + p
             else -> BASE + "/catalog?featured=" + p
         }
         val found = cards(fetch(url))
@@ -73,7 +73,7 @@ object MultiMovieNetworkClient {
 
     suspend fun getDetail(subjectId: String): MovieSubject? = try {
         val id = subjectId.removePrefix("multimovie_").substringBefore("/season/")
-        var html = fetch(BASE + "/movie/" + enc(id))
+        var html = try { fetch(BASE + "/movie/" + enc(id)) } catch (_: Exception) { fetch(BASE + "/series/" + enc(id)) }
         var doc = Jsoup.parse(html, BASE)
         if (doc.selectFirst(".cinejoy-detail-title") == null) {
             html = fetch(BASE + "/series/" + enc(id))
@@ -113,7 +113,8 @@ object MultiMovieNetworkClient {
         )
     } catch (_: Exception) { null }
 
-    suspend fun getEpisodes(subjectId: String, season: Int): List<Episode> = try {
+    suspend fun getEpisodes(subjectId: String, season: Int): List<Episode> {
+        return try {
         val id = subjectId.removePrefix("multimovie_").substringBefore("/season/")
         val detail = getDetail(subjectId)
         if (detail?.isTvShow == false) return listOf(Episode(
@@ -134,7 +135,8 @@ object MultiMovieNetworkClient {
                 stillPath = abs(c.selectFirst(".cinejoy-ep-img")?.attr("src").orEmpty().ifBlank { a?.attr("data-episode-backdrop") })
             )
         }.sortedBy { it.episodeNumber }
-    } catch (_: Exception) { emptyList() }
+        } catch (_: Exception) { emptyList() }
+    }
 
     private fun extractUrls(text: String): List<String> =
         Regex("https?://[^\\s\\\"'<>]+\\.(?:m3u8|mp4|txt)(?:\\?[^\\s\\\"'<>]*)?", RegexOption.IGNORE_CASE)
