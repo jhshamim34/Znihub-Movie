@@ -1,0 +1,6 @@
+{
+  "name": "Znihub",
+  "description": "Stream movies, TV shows, anime, and live TV in one modern app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
