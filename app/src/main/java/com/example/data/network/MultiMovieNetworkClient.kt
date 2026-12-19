@@ -170,10 +170,33 @@ object MultiMovieNetworkClient {
             StreamItem(hlsQuality(url, ref) ?: label, url, cookie = "Referer=" + ref)
         }
     }
+    /** Decode Dean-Edwards packer payloads used by several embed hosts. */
+    private fun unpackPacked(source: String): String? {
+        val pattern = Regex("""eval\\(function\\(p,a,c,k,e,d\\)[\\s\\S]*?\\}\\(['"]([\\s\\S]*?)['"]\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*['"]([\\s\\S]*?)['"]\\.split\\(['"]\\|['"]\\)""")
+        val m = pattern.find(source) ?: return null
+        return try {
+            val payload = m.groupValues[1]
+            val radix = m.groupValues[2].toInt()
+            var count = m.groupValues[3].toInt()
+            val dictionary = m.groupValues[4].split("|")
+            val digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            fun encode(number: Int): String {
+                if (number == 0) return "0"
+                var n = number
+                var result = ""
+                while (n > 0) { result = digits[n % radix] + result; n /= radix }
+                return result
+            }
+            val replacements = HashMap<String, String>()
+            while (count-- > 0) replacements[encode(count)] = dictionary.getOrNull(count).orEmpty().ifBlank { encode(count) }
+            Regex("\\b\\w+\\b").replace(payload) { replacements[it.value] ?: it.value }
+        } catch (_: Exception) { null }
+    }
+
     private fun generic(embed: String, name: String): List<StreamItem> {
         val ref = URI(embed).let { it.scheme + "://" + it.host + "/" }
         val html = fetch(embed, BASE + "/")
-        val urls = extractUrls(html).filter { it.contains(".m3u8", true) || it.contains(".mp4", true) }
+        val unpacked = unpackPacked(html)\n        val urls = (extractUrls(html) + if (unpacked != null) extractUrls(unpacked) else emptyList())\n            .filter { it.contains(".m3u8", true) || it.contains(".mp4", true) }.distinct()
         return urls.map { StreamItem(hlsQuality(it, ref) ?: name, it, cookie = "Referer=" + ref) }
     }
 
