@@ -8,7 +8,8 @@ class PreferencesManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("znihub_prefs", Context.MODE_PRIVATE)
 
     companion object {
-        const val PROVIDER_CASTLE = "castle"\n        const val PROVIDER_MULTIMOVIE = "multimovie"
+        const val PROVIDER_CASTLE = "castle"
+        const val PROVIDER_MULTIMOVIE = "multimovie"
         const val KEY_ACTIVE_PROVIDER = "active_provider"
         const val KEY_SP_CODE = "sp_code"
         const val KEY_LOCAL_ISO = "custom_local_iso"
@@ -81,9 +82,10 @@ class PreferencesManager(context: Context) {
     }
 
     var activeProvider: String
-        get() = PROVIDER_CASTLE
+        get() = prefs.getString(KEY_ACTIVE_PROVIDER, PROVIDER_CASTLE) ?: PROVIDER_CASTLE
         set(value) {
-            prefs.edit().putString(KEY_ACTIVE_PROVIDER, PROVIDER_CASTLE).apply()
+            val allowed = setOf(PROVIDER_CASTLE, PROVIDER_MULTIMOVIE)
+            prefs.edit().putString(KEY_ACTIVE_PROVIDER, if (value in allowed) value else PROVIDER_CASTLE).apply()
         }
 
     val isCastle: Boolean
