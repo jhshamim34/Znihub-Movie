@@ -247,7 +247,7 @@ object MultiMovieNetworkClient {
             try {
                 val page = fetch(target, playerBase + "/")
                 val unpacked = unpackPacked(page) ?: page
-                val linksMatch = Regex("""var\\s+links\\s*=\\s*(\\{[\\s\\S]*?\\});""").find(unpacked)
+                val linksMatch = Regex("""var\s+links\s*=\s*(\{[\s\S]*?\});""").find(unpacked)
                 val links = linksMatch?.groupValues?.get(1)?.let { try { JSONObject(it) } catch (_: Exception) { JSONObject() } } ?: JSONObject()
                 val media = listOf("hls4", "hls3", "hls2").firstNotNullOfOrNull { links.optString(it).takeIf { value -> value.isNotBlank() } }
                     ?: extractUrls(unpacked).firstOrNull()
@@ -290,7 +290,9 @@ object MultiMovieNetworkClient {
         serverList.forEach { (name, url, quality) ->
             val lower = (name + " " + url).lowercase()
             val found = try {
-                when { lower.contains("hubcloud") || lower.contains("hdplay4u.tv") -> hubCloud(url)\n                    lower.contains("iqsmartgames") || lower.contains("gd mirror") || lower.contains("gdmirror") -> gdMirror(url, name)\n                    else -> generic(url, name) }
+                when { lower.contains("hubcloud") || lower.contains("hdplay4u.tv") -> hubCloud(url)
+                    lower.contains("iqsmartgames") || lower.contains("gd mirror") || lower.contains("gdmirror") -> gdMirror(url, name)
+                    else -> generic(url, name) }
             } catch (_: Exception) { emptyList() }
             found.forEach { result.add(if (quality.isNotBlank() && it.quality == name) it.copy(quality = quality) else it) }
         }
