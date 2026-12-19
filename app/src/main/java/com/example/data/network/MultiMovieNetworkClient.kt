@@ -115,6 +115,11 @@ object MultiMovieNetworkClient {
 
     suspend fun getEpisodes(subjectId: String, season: Int): List<Episode> = try {
         val id = subjectId.removePrefix("multimovie_").substringBefore("/season/")
+        val detail = getDetail(subjectId)
+        if (detail?.isTvShow == false) return listOf(Episode(
+            episodeId = "multimovie_" + id, title = detail.name, episodeNumber = 1,
+            seasonNumber = 1, duration = detail.duration ?: "Movie", stillPath = detail.poster
+        ))
         val doc = Jsoup.parse(fetch(BASE + "/series/" + enc(id) + "/season/" + season + "/episode/1"), BASE)
         val cards = doc.select("#cinejoy-season-" + season + " .cinejoy-ep-card").ifEmpty { doc.select(".cinejoy-ep-card") }
         cards.mapNotNull { c ->
