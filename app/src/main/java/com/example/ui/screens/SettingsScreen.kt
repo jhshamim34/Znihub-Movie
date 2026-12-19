@@ -500,7 +500,7 @@ fun SettingsScreen(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "Castle",
+                                        text = if (viewModel.activeProvider == com.example.data.preferences.PreferencesManager.PROVIDER_MULTIMOVIE) "MultiMovie" else "Castle",
                                         fontSize = 12.sp,
                                         color = TextSecondary
                                     )
@@ -1291,7 +1291,8 @@ fun SettingsScreen(
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 val providers = listOf(
-                                    Triple(com.example.data.preferences.PreferencesManager.PROVIDER_CASTLE, "Castle", R.drawable.ic_provider_castle)
+                                    Triple(com.example.data.preferences.PreferencesManager.PROVIDER_CASTLE, "Castle", R.drawable.ic_provider_castle),
+                                    Triple(com.example.data.preferences.PreferencesManager.PROVIDER_MULTIMOVIE, "MultiMovie", R.drawable.ic_provider_multimovie)
                                 )
                                 providers.forEach { prov ->
                                     val isSelected = viewModel.activeProvider == prov.first
