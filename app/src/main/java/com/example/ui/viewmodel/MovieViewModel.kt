@@ -195,7 +195,7 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
     val categorySections: StateFlow<List<CategorySection>> get() = homeViewModel.categorySections
 
     private val currentProviderKey: String
-        get() = "castle"
+        get() = activeProvider
     private val providerSelectedTab = mutableMapOf<String, Int>(
         PreferencesManager.PROVIDER_CASTLE to 0
     )
