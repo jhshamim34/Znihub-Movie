@@ -201,7 +201,8 @@ object MultiMovieNetworkClient {
     private fun generic(embed: String, name: String): List<StreamItem> {
         val ref = URI(embed).let { it.scheme + "://" + it.host + "/" }
         val html = fetch(embed, BASE + "/")
-        val unpacked = unpackPacked(html)\n        val urls = (extractUrls(html) + if (unpacked != null) extractUrls(unpacked) else emptyList())\n            .filter { it.contains(".m3u8", true) || it.contains(".mp4", true) }.distinct()
+        val unpacked = unpackPacked(html)
+        val urls = (extractUrls(html) + if (unpacked != null) extractUrls(unpacked) else emptyList())\n            .filter { it.contains(".m3u8", true) || it.contains(".mp4", true) }.distinct()
         return urls.map { StreamItem(hlsQuality(it, ref) ?: name, it, cookie = "Referer=" + ref) }
     }
 
